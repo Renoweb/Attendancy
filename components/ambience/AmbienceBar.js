@@ -38,6 +38,9 @@ export default function AmbienceBar() {
   const VolIcon = muted || volume === 0 ? VolumeX : volume < 0.5 ? Volume1 : Volume2
 
   return (
+    <>
+    {/* In-flow spacer the height of the bar, so the last card can scroll fully above it */}
+    {open && <div aria-hidden="true" className="h-28 sm:h-24 bg-[#f6f7fb] dark:bg-black" />}
     <AnimatePresence>
       {open && (
         <motion.div key="amb-bar" role="region" aria-label="Ambience player"
@@ -87,7 +90,7 @@ export default function AmbienceBar() {
                 </div>
                 <div className="text-xs text-gray-500 dark:text-gray-400 truncate">
                   {error ? <span className="text-red-500">{error}</span>
-                    : <>Ambience · Track {index + 1} of {tracks.length} · on loop</>}
+                    : <>Ambience · Track {index + 1} of {tracks.length} · on loop<span className="hidden lg:inline"> · Royalty-free</span></>}
                 </div>
               </div>
             </div>
@@ -142,6 +145,9 @@ export default function AmbienceBar() {
                       <div className="mx-4 mb-2 mt-1 flex items-center gap-2 rounded-xl bg-gradient-to-r from-indigo-50 to-sky-50 dark:from-indigo-500/10 dark:to-sky-500/10 px-3 py-2 text-xs text-indigo-700 dark:text-indigo-300">
                         <Sparkles className="w-3.5 h-3.5 shrink-0" /> More soundscapes coming soon
                       </div>
+                      <p className="px-4 pb-2.5 text-[11px] text-gray-400 dark:text-gray-500">
+                        All audio is royalty-free and safe to play at work.
+                      </p>
                       <button onClick={() => { setMenuOpen(false); close() }}
                         className="w-full flex items-center gap-3 px-4 py-3 text-sm font-medium text-red-600 dark:text-red-400 border-t border-gray-100 dark:border-[#1f1f1f] hover:bg-red-50 dark:hover:bg-red-500/10 transition-colors">
                         <Power className="w-4 h-4" /> Stop music & close player
@@ -159,5 +165,6 @@ export default function AmbienceBar() {
         </motion.div>
       )}
     </AnimatePresence>
+    </>
   )
 }

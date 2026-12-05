@@ -377,4 +377,3 @@ body[data-player="open"] .theme-toggle-btn { bottom: 7.5rem; }
 .amb-range::-moz-range-thumb { width: 12px; height: 12px; border: none; border-radius: 9999px; background: #fff; box-shadow: 0 0 0 1px rgba(0,0,0,.15), 0 1px 3px rgba(0,0,0,.3); }
 .amb-range:hover::-webkit-slider-thumb { transform: scale(1.25); }
 .amb-range:focus-visible { outline: 2px solid #6366f1; outline-offset: 2px; border-radius: 4px; }
-body[data-player="open"] .amb-pad { padding-bottom: 8rem; }

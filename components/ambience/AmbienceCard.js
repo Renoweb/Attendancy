@@ -51,7 +51,7 @@ export default function AmbienceCard() {
                 : 'Soft rain, quiet bamboo and slow light. Calm ASMR soundscapes to quiet the noise and keep you in the zone.'}
             </p>
             <p className="mt-1.5 inline-flex items-center gap-1.5 text-xs text-gray-500 dark:text-gray-500">
-              <Repeat className="w-3.5 h-3.5" /> {tracks.length} tracks · plays on a gentle loop until you pause
+              <Repeat className="w-3.5 h-3.5" /> {tracks.length} tracks · plays on a gentle loop until you pause · all audio is royalty-free
             </p>
           </div>
         </div>
