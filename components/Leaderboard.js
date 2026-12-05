@@ -37,7 +37,7 @@ export default function Leaderboard() {
 
   if (loading) {
     return (
-      <div className="w-full h-40 flex items-center justify-center bg-white/40 dark:bg-[#111111]/80 backdrop-blur-xl rounded-[2rem] border border-white/50 dark:border-white/5 shadow-sm">
+      <div className="w-full h-24 flex items-center justify-center bg-white dark:bg-[#0f0f0f] rounded-2xl border border-gray-200 dark:border-[#1f1f1f] shadow-sm">
         <div className="flex flex-col items-center gap-3">
             <div className="w-8 h-8 border-4 border-yellow-500 border-t-transparent rounded-full animate-spin"></div>
             <span className="text-gray-500 font-medium animate-pulse text-sm">Loading Top Performers...</span>
@@ -91,7 +91,7 @@ export default function Leaderboard() {
   ]
 
   return (
-    <div className="w-full bg-white/60 dark:bg-[#0a0a0a]/80 backdrop-blur-3xl shadow-xl rounded-[2rem] p-6 sm:p-8 border border-white/40 dark:border-white/5 relative overflow-hidden">
+    <div className="w-full bg-white dark:bg-[#0f0f0f] shadow-sm rounded-2xl p-5 sm:p-6 border border-gray-200 dark:border-[#1f1f1f] relative overflow-hidden">
       
       {/* Background decoration */}
       <div className="absolute top-0 right-0 -mr-16 -mt-16 opacity-10 dark:opacity-[0.03] pointer-events-none">
@@ -103,20 +103,20 @@ export default function Leaderboard() {
         onClick={() => setIsExpanded(!isExpanded)}
       >
         <div className="flex items-center gap-3">
-            <div className="p-3 bg-gradient-to-br from-yellow-100 to-amber-100 dark:from-yellow-900/40 dark:to-amber-900/40 rounded-2xl shadow-inner border border-yellow-200/50 dark:border-yellow-700/30 group-hover:scale-105 transition-transform">
-              <Trophy className="w-7 h-7 text-yellow-600 dark:text-yellow-500" />
+            <div className="p-2.5 bg-amber-50 dark:bg-amber-500/10 rounded-xl border border-amber-100 dark:border-amber-500/20 group-hover:scale-105 transition-transform">
+              <Trophy className="w-5 h-5 text-amber-500" />
             </div>
             <div>
-              <h2 className="text-2xl font-bold bg-clip-text text-transparent bg-gradient-to-r from-yellow-600 to-amber-600 dark:from-yellow-400 dark:to-amber-500">
+              <h2 className="text-base sm:text-lg font-semibold tracking-tight">
                 Past Week's Top Performers
               </h2>
-              <p className="text-sm font-medium text-gray-500 dark:text-gray-400">
+              <p className="text-sm text-gray-500 dark:text-gray-400">
                 Celebrating our hardest workers from last week
               </p>
             </div>
         </div>
         <div className="p-2 rounded-full hover:bg-gray-100 dark:hover:bg-gray-800 transition-colors text-gray-500 dark:text-gray-400">
-            {isExpanded ? <ChevronUp className="w-6 h-6" /> : <ChevronDown className="w-6 h-6" />}
+            {isExpanded ? <ChevronUp className="w-5 h-5" /> : <ChevronDown className="w-5 h-5" />}
         </div>
       </div>
 
@@ -144,7 +144,7 @@ export default function Leaderboard() {
                 variants={itemVariants}
                 whileHover={{ scale: 1.02, y: -4 }}
                 whileTap={{ scale: 0.98 }}
-                className={`relative flex flex-col items-center text-center justify-center p-6 rounded-[2rem] border ${rankStyle.bgClass} shadow-sm hover:shadow-lg transition-all duration-300 group`}
+                className={`relative flex flex-col items-center text-center justify-center p-6 rounded-2xl border ${rankStyle.bgClass} shadow-sm hover:shadow-lg transition-all duration-300 group`}
               >
                   {/* Rank Avatar/Icon */}
                   <div className={`relative flex items-center justify-center w-16 h-16 rounded-full bg-white dark:bg-black shadow-inner border border-gray-100 dark:border-gray-800 ring-4 mb-4 ${rankStyle.ringClass}`}>

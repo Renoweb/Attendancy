@@ -21,40 +21,20 @@ export default function UserInfo() {
         fetchUser()
     }, [])
 
-    if (!userData) return null
+    if (!userData) return <div className="w-9 h-9 rounded-full bg-gray-100 dark:bg-[#1a1a1a] animate-pulse" />
 
     return (
-        <div
-            className="
-                /* Fixed width on mobile (max-width of screen minus margins) */
-                w-[calc(100%-2.5rem)] 
-                lg:w-3/12 
-                mt-20 lg:mt-5 ml-5
-                flex items-center gap-4
-                px-4 py-2
-                rounded-2xl border border-white/30 dark:border-[#222222]
-                backdrop-blur-2xl dark:bg-[#111111]
-                shadow-lg
-                hover:bg-white/30 dark:hover:bg-[#1a1a1a] transition-all duration-300
-                /* Prevent container from growing beyond its parent */
-                overflow-hidden
-            "
-        >
+        <div className="flex items-center gap-2.5 pl-1 pr-1 sm:pr-3 py-1 rounded-full border border-gray-200 dark:border-[#222222] bg-white dark:bg-[#111111] min-w-0 max-w-[260px]">
             <Image
-                width={200}
-                height={200}
+                width={64}
+                height={64}
                 src={userData.avatar}
                 alt="User Avatar"
-                className="w-12 h-12 flex-shrink-0 rounded-full border border-white/50 dark:border-[#333333] shadow-sm object-cover"
+                className="w-8 h-8 shrink-0 rounded-full object-cover"
             />
-
-            <div className="flex flex-col leading-tight min-w-0">
-                <span className="text-blue-800 dark:text-white font-semibold text-lg truncate">
-                    {userData.name}
-                </span>
-                <span className="text-gray-600 dark:text-gray-400 text-sm break-words">
-                    {userData.email}
-                </span>
+            <div className="hidden sm:flex flex-col leading-tight min-w-0">
+                <span className="text-sm font-semibold truncate">{userData.name}</span>
+                <span className="text-[11px] text-gray-500 dark:text-gray-400 truncate">{userData.email}</span>
             </div>
         </div>
     )

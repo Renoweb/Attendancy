@@ -26,16 +26,8 @@ export default function LogoutButton() {
         <button
             onClick={handleLogout}
             disabled={loading}
-            className={`
-        absolute top-6 right-6 z-50
-        flex items-center gap-2
-        px-5 py-2.5 rounded-xl font-semibold
-        text-white bg-blue-600
-        hover:bg-blue-700 active:scale-95
-        disabled:bg-gray-400 dark:disabled:bg-gray-700
-        transition-all duration-200
-        shadow-md hover:shadow-lg
-      `}
+            title="Logout"
+            className="inline-flex items-center gap-2 h-10 px-3 sm:px-4 rounded-xl text-sm font-medium border border-gray-200 dark:border-[#222222] bg-white dark:bg-[#111111] text-gray-700 dark:text-gray-300 hover:text-red-600 hover:border-red-200 dark:hover:text-red-400 dark:hover:border-red-500/30 active:scale-95 disabled:opacity-50 transition-colors"
         >
             <svg
                 xmlns="http://www.w3.org/2000/svg"
@@ -52,7 +44,7 @@ export default function LogoutButton() {
                 />
             </svg>
 
-            {loading ? 'Logging out...' : 'Logout'}
+            <span className="hidden sm:inline">{loading ? 'Logging out...' : 'Logout'}</span>
         </button>
     )
 }

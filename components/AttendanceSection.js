@@ -1,10 +1,12 @@
 'use client'
 import { useEffect, useState } from 'react'
 import dayjs from 'dayjs'
-import GlassCard from './GlassCard'
+import { motion, AnimatePresence } from 'framer-motion'
+import { Play, Coffee, LogOut, CheckCircle2, Save, FileText, Clock } from 'lucide-react'
 import { supabase } from '@/lib/supabaseClient'
 import ConfirmModal from './shared/ConfirmModal'
 import { formatMinutes } from '@/lib/SharedFucntions'
+import WorkScene from './WorkScene'
 import dynamic from 'next/dynamic'
 
 const RichTextEditor = dynamic(() => import('./RichTextEditor'), { ssr: false })
@@ -27,6 +29,20 @@ export default function AttendanceSection() {
   const [showLogoffModal, setShowLogoffModal] = useState(false)
   const [savingDraft, setSavingDraft] = useState(false)
   const [draftSavedAt, setDraftSavedAt] = useState(null)
+  const [todaySessions, setTodaySessions] = useState([]) // for the timer + session list
+  const [now, setNow] = useState(Date.now())
+
+  const loadTodaySessions = async () => {
+    const { data: { user } } = await supabase.auth.getUser()
+    if (!user) return
+    const { data } = await supabase
+      .from('work_sessions')
+      .select('id, start_time, end_time, duration_minutes')
+      .eq('user_id', user.id)
+      .eq('date', today)
+      .order('start_time', { ascending: true })
+    setTodaySessions(data || [])
+  }
 
 
   /* ---------------- LOAD STATE FROM DB ---------------- */
@@ -98,7 +114,21 @@ export default function AttendanceSection() {
 
   useEffect(() => {
     loadState()
+    loadTodaySessions()
   }, [today])
+
+  // Refresh the session list whenever the work state changes
+  useEffect(() => {
+    loadTodaySessions()
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [state])
+
+  // Tick every second while working so the timer is live
+  useEffect(() => {
+    if (state !== STATES.WORKING) return
+    const id = setInterval(() => setNow(Date.now()), 1000)
+    return () => clearInterval(id)
+  }, [state])
 
   /* ---------------- HELPERS ---------------- */
   const calcMinutes = (start, end) =>
@@ -233,67 +263,148 @@ export default function AttendanceSection() {
   }
 
 
+  /* ---------------- DERIVED (display only) ---------------- */
+  const closedMinutes = todaySessions.reduce((sum, x) => sum + (x.end_time ? (x.duration_minutes || 0) : 0), 0)
+  const runningSeconds = state === STATES.WORKING && openSession?.start_time
+    ? Math.max(0, Math.floor((now - new Date(openSession.start_time).getTime()) / 1000))
+    : 0
+  const totalSeconds = closedMinutes * 60 + runningSeconds
+  const hh = Math.floor(totalSeconds / 3600)
+  const mm = Math.floor((totalSeconds % 3600) / 60)
+  const ss = totalSeconds % 60
+  const summaryEmpty = !summary || !summary.replace(/<[^>]*>/g, '').trim()
+
+  const STATUS = {
+    [STATES.DAY_START]: { label: 'Not started', dot: 'bg-gray-400', pill: 'bg-gray-100 text-gray-600 dark:bg-[#1a1a1a] dark:text-gray-400' },
+    [STATES.WORKING]: { label: 'Working', dot: 'bg-emerald-500', pill: 'bg-emerald-50 text-emerald-700 dark:bg-emerald-500/10 dark:text-emerald-400', pulse: true },
+    [STATES.BREAK]: { label: 'On break', dot: 'bg-amber-500', pill: 'bg-amber-50 text-amber-700 dark:bg-amber-500/10 dark:text-amber-400' },
+    [STATES.LOGGED_OFF]: { label: 'Day complete', dot: 'bg-blue-500', pill: 'bg-blue-50 text-blue-700 dark:bg-blue-500/10 dark:text-blue-400' },
+  }[state]
+
+  const btn = 'inline-flex items-center justify-center gap-2 h-12 px-5 rounded-xl font-semibold text-sm transition-all active:scale-[0.98] disabled:opacity-50 disabled:cursor-not-allowed'
+
   return (
     <>
-      <GlassCard className="space-y-4">
-        <h2 className="text-xl font-semibold text-blue-700 dark:text-blue-400">Work Day</h2>
+      <section className="flex-1 flex flex-col rounded-2xl bg-white dark:bg-[#0f0f0f] border border-gray-200 dark:border-[#1f1f1f] shadow-sm overflow-hidden">
+        {/* Animated scene + date + status */}
+        <WorkScene state={state} status={STATUS} totalSeconds={totalSeconds} />
 
-        <div className="flex flex-col gap-2">
+        {/* Timer */}
+        <div className="relative px-6 sm:px-7 pt-5 pb-6 sm:pb-7">
+          <div className="relative">
+            <div className="flex items-baseline gap-1 tabular-nums font-semibold tracking-tight">
+              <span className="text-5xl sm:text-6xl">{hh}</span><span className="text-xl text-gray-400 mr-2">h</span>
+              <span className="text-5xl sm:text-6xl">{String(mm).padStart(2, '0')}</span><span className="text-xl text-gray-400">m</span>
+              {state === STATES.WORKING && (
+                <span className="ml-2 text-xl text-gray-400 w-10">{String(ss).padStart(2, '0')}s</span>
+              )}
+            </div>
+            <p className="mt-1 text-sm text-gray-500 dark:text-gray-400">
+              worked today{todaySessions.length ? ` · ${todaySessions.length} ${todaySessions.length === 1 ? 'session' : 'sessions'}` : ''}
+            </p>
+          </div>
+
+          {/* Actions — only the ones that make sense right now */}
+          <div className="relative mt-6">
+            <AnimatePresence mode="wait" initial={false}>
+              <motion.div
+                key={state}
+                initial={{ opacity: 0, y: 8 }}
+                animate={{ opacity: 1, y: 0 }}
+                exit={{ opacity: 0, y: -8 }}
+                transition={{ duration: 0.2 }}
+                className="flex flex-col sm:flex-row gap-2.5"
+              >
+                {state === STATES.DAY_START && (
+                  <button disabled={loading} onClick={startWork}
+                    className={`${btn} w-full sm:w-auto sm:flex-1 bg-blue-600 hover:bg-blue-700 text-white shadow-lg shadow-blue-600/20`}>
+                    <Play className="w-4 h-4 fill-current" /> {loading ? 'Starting…' : 'Login / Start Work'}
+                  </button>
+                )}
+                {state === STATES.WORKING && (
+                  <button disabled={loading} onClick={takeBreak}
+                    className={`${btn} w-full sm:w-auto sm:flex-1 bg-amber-500 hover:bg-amber-600 text-white shadow-lg shadow-amber-500/20`}>
+                    <Coffee className="w-4 h-4" /> Take Break
+                  </button>
+                )}
+                {state === STATES.BREAK && (
+                  <button disabled={loading} onClick={resumeWork}
+                    className={`${btn} w-full sm:w-auto sm:flex-1 bg-emerald-600 hover:bg-emerald-700 text-white shadow-lg shadow-emerald-600/20`}>
+                    <Play className="w-4 h-4 fill-current" /> Resume Work
+                  </button>
+                )}
+                {(state === STATES.WORKING || state === STATES.BREAK) && (
+                  <button disabled={loading} onClick={() => setShowLogoffModal(true)}
+                    className={`${btn} w-full sm:w-auto shrink-0 border border-red-200 text-red-600 hover:bg-red-50 dark:border-red-500/30 dark:text-red-400 dark:hover:bg-red-500/10`}>
+                    <LogOut className="w-4 h-4" /> Log Off (End Day)
+                  </button>
+                )}
+                {state === STATES.LOGGED_OFF && (
+                  <div className="flex-1 flex items-center gap-3 rounded-xl px-4 py-3.5 bg-blue-50 dark:bg-blue-500/10 text-blue-800 dark:text-blue-300">
+                    <CheckCircle2 className="w-5 h-5 shrink-0" />
+                    <span className="text-sm font-medium">Attendance marked for today. See you tomorrow!</span>
+                  </div>
+                )}
+              </motion.div>
+            </AnimatePresence>
+          </div>
+
+          {/* Today's sessions */}
+          {todaySessions.length > 0 && (
+            <div className="relative mt-5 flex flex-wrap gap-2">
+              {todaySessions.map((x, i) => (
+                <span key={x.id}
+                  className="inline-flex items-center gap-1.5 text-xs px-2.5 py-1.5 rounded-lg bg-gray-50 dark:bg-[#151515] border border-gray-100 dark:border-[#1f1f1f] text-gray-600 dark:text-gray-300 tabular-nums">
+                  <Clock className="w-3 h-3 text-gray-400" />
+                  {dayjs(x.start_time).format('h:mm A')} – {x.end_time ? dayjs(x.end_time).format('h:mm A') : 'now'}
+                  {x.end_time && <span className="text-gray-400">· {formatMinutes(x.duration_minutes || 0)}</span>}
+                  {!x.end_time && <span className="w-1.5 h-1.5 rounded-full bg-emerald-500 animate-pulse" />}
+                  <span className="sr-only">Session {i + 1}</span>
+                </span>
+              ))}
+            </div>
+          )}
+        </div>
+
+        {/* Work summary */}
+        <div className="flex-1 flex flex-col gap-3 border-t border-gray-100 dark:border-[#1a1a1a] p-6 sm:p-7">
+          <div className="flex items-center justify-between gap-2">
+            <div className="flex items-center gap-2 font-semibold">
+              <FileText className="w-4 h-4 text-gray-400" /> Work summary
+            </div>
+            {state !== STATES.LOGGED_OFF && (
+              <span className={`text-[11px] font-medium px-2 py-0.5 rounded-full ${summaryEmpty
+                ? 'bg-amber-50 text-amber-700 dark:bg-amber-500/10 dark:text-amber-400'
+                : 'bg-emerald-50 text-emerald-700 dark:bg-emerald-500/10 dark:text-emerald-400'}`}>
+                {summaryEmpty ? 'Required before logging off' : 'Ready'}
+              </span>
+            )}
+          </div>
+
           <RichTextEditor
             value={summary}
             onChange={setSummary}
             placeholder="What did you work on today?"
             readOnly={state === STATES.LOGGED_OFF}
+            fill
           />
+
           {state !== STATES.LOGGED_OFF && (
-            <div className="flex items-center justify-between px-1">
+            <div className="flex items-center justify-between gap-2">
               <span className="text-xs text-gray-500 dark:text-gray-400">
-                {draftSavedAt ? `Last saved at ${dayjs(draftSavedAt).format('h:mm A')}` : 'Not saved yet'}
+                {draftSavedAt ? `Draft saved at ${dayjs(draftSavedAt).format('h:mm A')}` : 'Not saved yet'}
               </span>
               <button
                 onClick={saveDraft}
                 disabled={savingDraft || !summary.trim()}
-                className="text-xs font-semibold text-blue-600 dark:text-blue-400 hover:text-blue-800 dark:hover:text-blue-300 disabled:opacity-50 transition-colors bg-blue-50 dark:bg-blue-900/30 px-3 py-1.5 rounded-md"
+                className="inline-flex items-center gap-1.5 text-xs font-semibold px-3 py-1.5 rounded-lg text-blue-700 bg-blue-50 hover:bg-blue-100 dark:text-blue-300 dark:bg-blue-500/10 dark:hover:bg-blue-500/15 disabled:opacity-50 transition-colors"
               >
-                {savingDraft ? 'Saving...' : 'Save Draft'}
+                <Save className="w-3.5 h-3.5" /> {savingDraft ? 'Saving…' : 'Save Draft'}
               </button>
             </div>
           )}
         </div>
-
-        <button
-          disabled={loading || state !== STATES.DAY_START}
-          onClick={startWork}
-          className="w-full py-2 bg-blue-600 disabled:bg-gray-400 dark:disabled:bg-[#1a1a1a] dark:disabled:text-gray-600 text-white rounded-lg font-medium hover:bg-blue-700 transition-colors"
-        >
-          Login / Start Work
-        </button>
-
-        <button
-          disabled={loading || state !== STATES.WORKING}
-          onClick={takeBreak}
-          className="w-full py-2 bg-yellow-500 disabled:bg-gray-400 dark:disabled:bg-[#1a1a1a] dark:disabled:text-gray-600 text-white rounded-lg font-medium hover:bg-yellow-600 transition-colors"
-        >
-          Take Break
-        </button>
-
-        <button
-          disabled={loading || state !== STATES.BREAK}
-          onClick={resumeWork}
-          className="w-full py-2 bg-green-600 disabled:bg-gray-400 dark:disabled:bg-[#1a1a1a] dark:disabled:text-gray-600 text-white rounded-lg font-medium hover:bg-green-700 transition-colors"
-        >
-          Resume Work
-        </button>
-
-        <button
-          disabled={loading || state === STATES.LOGGED_OFF || state === STATES.DAY_START}
-          onClick={() => setShowLogoffModal(true)}
-          className="w-full py-2 bg-red-600 disabled:bg-gray-400 dark:disabled:bg-[#1a1a1a] dark:disabled:text-gray-600 text-white rounded-lg font-medium hover:bg-red-700 transition-colors"
-        >
-          Log Off (End Day)
-        </button>
-        <p className='text-gray-700 dark:text-gray-500 text-sm text-center'>Please make sure to add work summary before logging off</p>
-      </GlassCard>
+      </section>
       <ConfirmModal
         open={showLogoffModal}
         title="End work for today?"

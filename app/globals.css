@@ -265,3 +265,101 @@
   border-color: #333333 !important;
 }
 
+
+
+/* ═══════════════ Modern calendar (.emp-cal) ═══════════════
+   Shared by the employee dashboard and the admin employee page.
+   Scoped to .emp-cal so other calendars are untouched. */
+.emp-cal .react-calendar { width: 100%; max-width: none; background: transparent !important; border: none !important; font-family: inherit; color: inherit !important; }
+.emp-cal .react-calendar__navigation { height: auto; margin-bottom: 12px; align-items: center; gap: 6px; }
+.emp-cal .react-calendar__navigation button,
+.dark .emp-cal .react-calendar__navigation button {
+    min-width: 36px; height: 36px; border-radius: 10px; background: transparent !important;
+    color: inherit !important; display: grid; place-items: center; transition: background .15s;
+}
+.emp-cal .react-calendar__navigation__label { font-weight: 600 !important; font-size: 15px; }
+.emp-cal .react-calendar__navigation button:enabled:hover { background: rgba(0,0,0,.05) !important; }
+.dark .emp-cal .react-calendar__navigation button:enabled:hover { background: #1a1a1a !important; }
+
+.emp-cal .react-calendar__month-view__weekdays,
+.dark .emp-cal .react-calendar__month-view__weekdays__weekday { font-size: 11px; font-weight: 500; text-transform: uppercase; color: #9ca3af !important; }
+.emp-cal .react-calendar__month-view__weekdays__weekday { padding: 6px 0; }
+.emp-cal .react-calendar__month-view__weekdays__weekday abbr { text-decoration: none; }
+
+/* Tile = transparent shell; the abbr is the visible chip */
+.emp-cal .react-calendar .react-calendar__tile,
+.dark .emp-cal .react-calendar .react-calendar__tile {
+    position: relative; padding: 3px; background: transparent !important; box-shadow: none !important;
+    color: inherit !important; border-radius: 0 !important; font-weight: 500; overflow: visible;
+}
+.emp-cal .react-calendar__tile abbr {
+    display: flex; align-items: flex-start; justify-content: center; padding-top: 9px;
+    height: 54px; border-radius: 12px; font-size: 13px; transition: background .15s, transform .15s, box-shadow .15s;
+    background: #f6f7f9;
+}
+.dark .emp-cal .react-calendar__tile abbr { background: #151515; }
+.emp-cal .react-calendar__tile:enabled:hover abbr { transform: translateY(-1px); background: #eceef2; }
+.dark .emp-cal .react-calendar__tile:enabled:hover abbr { background: #1f1f1f; }
+.emp-cal .react-calendar__month-view__days__day--neighboringMonth { opacity: .35; }
+.emp-cal .react-calendar__month-view__days__day--weekend { color: inherit !important; }
+
+.emp-cal .tile-hours {
+    position: absolute; left: 0; right: 0; bottom: 11px; text-align: center;
+    font-size: 10px; font-weight: 600; opacity: .7; pointer-events: none; font-variant-numeric: tabular-nums;
+}
+
+/* Today: small dot */
+.emp-cal .react-calendar__tile--now abbr::after {
+    content: ''; position: absolute; top: 8px; right: 9px; width: 5px; height: 5px; border-radius: 9999px; background: #3b82f6;
+}
+/* Selected day */
+.emp-cal .react-calendar__tile--active abbr { box-shadow: 0 0 0 2px #111827 !important; }
+.dark .emp-cal .react-calendar__tile--active abbr { box-shadow: 0 0 0 2px #f3f4f6 !important; }
+
+/* Status: blue = attendance marked */
+.emp-cal .react-calendar .attended-day abbr,
+.dark .emp-cal .react-calendar .attended-day abbr { background: #3b82f6 !important; }
+.emp-cal .react-calendar .react-calendar__tile.attended-day,
+.dark .emp-cal .react-calendar .react-calendar__tile.attended-day { color: #fff !important; }
+.emp-cal .react-calendar__tile.attended-day:enabled:hover abbr { background: #2f74e6 !important; }
+.emp-cal .react-calendar__tile--now.attended-day abbr::after { background: #fff; }
+
+/* Absent */
+.emp-cal .react-calendar .absent-day abbr { background: #fee2e2 !important; box-shadow: inset 0 0 0 1px #fca5a5; }
+.dark .emp-cal .react-calendar .absent-day abbr { background: rgba(239,68,68,.14) !important; box-shadow: inset 0 0 0 1px rgba(239,68,68,.35); }
+.emp-cal .react-calendar .react-calendar__tile.absent-day { color: #b91c1c !important; }
+.dark .emp-cal .react-calendar .react-calendar__tile.absent-day { color: #fca5a5 !important; }
+.emp-cal .react-calendar__tile--active.absent-day abbr { box-shadow: inset 0 0 0 1px #fca5a5, 0 0 0 2px currentColor !important; }
+
+/* Yellow ring: restricted holiday (also on attended days) */
+.emp-cal .holiday-restricted-ring abbr,
+.emp-cal .restricted-ring abbr { box-shadow: inset 0 0 0 2.5px #facc15 !important; }
+/* Red ring: gazetted holiday */
+.emp-cal .holiday-gazetted-ring abbr { box-shadow: inset 0 0 0 2.5px #ef4444 !important; }
+/* Violet ring + gray: worked on gazetted holiday */
+.emp-cal .react-calendar .attended-holiday abbr,
+.dark .emp-cal .react-calendar .attended-holiday abbr { background: #e5e7eb !important; box-shadow: inset 0 0 0 2.5px #8b5cf6 !important; }
+.emp-cal .react-calendar .react-calendar__tile.attended-holiday,
+.dark .emp-cal .react-calendar .react-calendar__tile.attended-holiday { color: #1f2937 !important; }
+
+/* Selected + ring: keep both visible */
+.emp-cal .react-calendar__tile--active.holiday-restricted-ring abbr,
+.emp-cal .react-calendar__tile--active.restricted-ring abbr { box-shadow: inset 0 0 0 2.5px #facc15, 0 0 0 2px currentColor !important; }
+.emp-cal .react-calendar__tile--active.holiday-gazetted-ring abbr { box-shadow: inset 0 0 0 2.5px #ef4444, 0 0 0 2px currentColor !important; }
+.emp-cal .react-calendar__tile--active.attended-holiday abbr { box-shadow: inset 0 0 0 2.5px #8b5cf6, 0 0 0 2px #8b5cf6 !important; }
+
+/* Compact variant for the range picker */
+.emp-cal--compact .react-calendar__tile abbr { height: 36px; padding-top: 0; align-items: center; font-size: 12px; border-radius: 10px; }
+.emp-cal--compact .react-calendar__tile:disabled abbr { opacity: .3; }
+.emp-cal--compact .react-calendar__tile--active abbr,
+.dark .emp-cal--compact .react-calendar__tile--active abbr { background: #3b82f6 !important; color: #fff; box-shadow: none !important; }
+.emp-cal--compact .react-calendar__navigation { margin-bottom: 6px; }
+.emp-cal .react-calendar__year-view .react-calendar__tile abbr,
+.emp-cal .react-calendar__decade-view .react-calendar__tile abbr,
+.emp-cal .react-calendar__century-view .react-calendar__tile abbr { height: 44px; align-items: center; padding-top: 0; }
+/* Dashboard variant: no hours label, so shorter centred tiles */
+.emp-cal--dash .react-calendar__tile abbr { height: 42px; padding-top: 0; align-items: center; }
+.emp-cal--dash .react-calendar__tile--now abbr::after { top: 5px; right: 6px; }
+
+/* Rich text editor that grows to fill its card (dashboard work summary) */
+.rte-fill .ProseMirror { flex: 1 1 auto; }

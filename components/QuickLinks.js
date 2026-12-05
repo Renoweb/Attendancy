@@ -50,16 +50,17 @@ export default function QuickLinks() {
             {/* Sticky Button on the right edge */}
             <button
                 onClick={() => setIsOpen(true)}
+                aria-label="Quick Links"
                 className={`fixed right-0 top-1/2 -translate-y-1/2 z-40 
         bg-white/90 dark:bg-[#111111] backdrop-blur-md border border-r-0 border-gray-200 dark:border-[#222222] shadow-[0_8px_30px_rgb(0,0,0,0.12)]
-        text-gray-700 dark:text-gray-300 p-3 py-4 rounded-l-2xl font-medium
+        text-gray-700 dark:text-gray-300 p-2.5 sm:p-3 sm:py-4 rounded-l-2xl font-medium
         flex flex-col items-center gap-2
         hover:bg-blue-50 dark:hover:bg-[#1a1a1a] hover:text-blue-600 dark:hover:text-blue-400 hover:-translate-x-1
         transition-all duration-300 group
         ${isOpen ? 'translate-x-full opacity-0' : 'translate-x-0 opacity-100'}`}
             >
                 <Bookmark className="w-5 h-5 group-hover:scale-110 transition-transform" />
-                <span className="[writing-mode:vertical-lr] rotate-180 tracking-widest text-sm font-semibold uppercase">
+                <span className="hidden sm:block [writing-mode:vertical-lr] rotate-180 tracking-widest text-sm font-semibold uppercase">
                     Quick Links
                 </span>
             </button>

@@ -3,7 +3,9 @@ import { useState, useEffect, useMemo } from 'react'
 import dynamic from 'next/dynamic'
 import dayjs from 'dayjs'
 import 'react-calendar/dist/Calendar.css'
+import { ChevronLeft, ChevronRight } from 'lucide-react'
 import { supabase } from '@/lib/supabaseClient'
+import { fetchFirstAttendanceDate, getMissedDays } from '@/lib/SharedFucntions'
 
 const Calendar = dynamic(() => import('react-calendar'), { ssr: false })
 
@@ -11,6 +13,7 @@ export default function CalendarSection() {
   const [attendanceDates, setAttendanceDates] = useState([])
   const [holidays, setHolidays] = useState([])
   const [currentMonth, setCurrentMonth] = useState(dayjs()) // 🗓️ track current month
+  const [firstDate, setFirstDate] = useState(null)
 
   const holidayMap = useMemo(() => {
     const map = {}
@@ -21,6 +24,14 @@ export default function CalendarSection() {
     return map
   }, [holidays])
 
+  // Missed working days (Mon–Sat, not a holiday, no attendance)
+  const missedSet = useMemo(() => new Set(getMissedDays({
+    month: currentMonth,
+    attendedSet: new Set(attendanceDates),
+    holidaySet: new Set(Object.keys(holidayMap)),
+    firstDate,
+  })), [currentMonth, attendanceDates, holidayMap, firstDate])
+
   // ✅ Fetch data for a specific month
   const fetchMonthData = async (month) => {
     const { data: { user } } = await supabase.auth.getUser()
@@ -29,21 +40,12 @@ export default function CalendarSection() {
     const startOfMonth = month.startOf('month').format('YYYY-MM-DD')
     const endOfMonth = month.endOf('month').format('YYYY-MM-DD')
 
-    // Attendance for current month
-    const { data: attData } = await supabase
-      .from('attendance')
-      .select('date')
-      .eq('user_id', user.id)
-      .gte('date', startOfMonth)
-      .lte('date', endOfMonth)
-
-    // Holidays for current month
-    const { data: holData } = await supabase
-      .from('holidays')
-      .select('date, type')
-      .gte('date', startOfMonth)
-      .lte('date', endOfMonth)
-
+    const [{ data: attData }, { data: holData }] = await Promise.all([
+      supabase.from('attendance').select('date').eq('user_id', user.id)
+        .gte('date', startOfMonth).lte('date', endOfMonth),
+      supabase.from('holidays').select('date, type')
+        .gte('date', startOfMonth).lte('date', endOfMonth),
+    ])
 
     setAttendanceDates(attData?.map(a => dayjs(a.date).format('YYYY-MM-DD')) || [])
     setHolidays(
@@ -52,20 +54,24 @@ export default function CalendarSection() {
         type: h.type
       })) || []
     )
-
   }
 
   // ✅ Fetch data on load
   useEffect(() => {
     fetchMonthData(currentMonth)
+    supabase.auth.getUser().then(({ data: { user } }) => {
+      if (user) fetchFirstAttendanceDate(user.id).then(setFirstDate)
+    })
 
     // Re-render calendar instantly when attendance is marked
     const handleMarked = (e) => {
       const d = e.detail
       setAttendanceDates((prev) => [...new Set([...prev, d])])
+      setFirstDate((prev) => prev || d)
     }
     window.addEventListener('attendance-marked', handleMarked)
     return () => window.removeEventListener('attendance-marked', handleMarked)
+    // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [])
 
   // ✅ Refetch when month changes
@@ -78,154 +84,59 @@ export default function CalendarSection() {
     window.dispatchEvent(new CustomEvent('month-changed', { detail: newMonth.format('YYYY-MM') }))
   }
 
-  // ✅ Tile color logic
+  // ✅ Tile color logic (classes styled by .emp-cal in globals.css)
   const tileClassName = ({ date, view }) => {
-    if (view === 'month') {
-      const d = dayjs(date).format('YYYY-MM-DD')
-      const dayHolidays = holidayMap[d] || []
+    if (view !== 'month') return null
+    const d = dayjs(date).format('YYYY-MM-DD')
+    const dayHolidays = holidayMap[d] || []
 
-      // 🔵 Attendance ALWAYS wins
-      if (attendanceDates.includes(d)) {
-        if (dayHolidays.includes('GAZETTED')) {
-          return 'attended-holiday'
-        }
-        if (dayHolidays.includes('RESTRICTED')) {
-          return 'attended-day restricted-ring'
-        }
-        return 'attended-day'
-      }
-
-
-      // 🔴 Gazetted holiday (no attendance)
-      if (dayHolidays.includes('GAZETTED')) return 'holiday-gazetted'
-
-      // 🟡 Restricted holiday (optional)
-      if (dayHolidays.includes('RESTRICTED')) return 'holiday-restricted'
-
-      if (d === dayjs().format('YYYY-MM-DD')) return 'today-day'
+    // 🔵 Attendance ALWAYS wins
+    if (attendanceDates.includes(d)) {
+      if (dayHolidays.includes('GAZETTED')) return 'attended-holiday'
+      if (dayHolidays.includes('RESTRICTED')) return 'attended-day restricted-ring'
+      return 'attended-day'
     }
+    if (dayHolidays.includes('GAZETTED')) return 'holiday-gazetted-ring'
+    if (dayHolidays.includes('RESTRICTED')) return 'holiday-restricted-ring'
+    if (missedSet.has(d)) return 'absent-day'
     return null
   }
 
-
   return (
-    <div className="p-6 rounded-2xl bg-white/20 dark:bg-[#111111] border border-white/30 dark:border-[#222222] backdrop-blur-2xl shadow-lg">
-      <h2 className="text-xl font-semibold text-blue-700 dark:text-blue-400 mb-4">
-        Attendance Calendar
-      </h2>
-
-      <Calendar
-        locale="en-US"
-        tileClassName={tileClassName}
-        onActiveStartDateChange={handleActiveStartDateChange}
-        className="opacity-95"
-      />
-
-      <div className="mt-4 text-sm text-gray-700 dark:text-gray-300 space-y-1">
-        <div>🔵 <span className="font-medium">Blue</span> — Attendance marked</div>
-        <div>🟡 <span className="font-medium">Yellow ring</span> — Restricted (optional) holiday</div>
-        <div>🔴 <span className="font-medium">Red ring</span> — Gazetted holiday</div>
-        <div>🟣 <span className="font-medium">Violet ring + gray</span> — Worked on gazetted holiday</div>
+    <section className="flex-1 flex flex-col rounded-2xl bg-white dark:bg-[#0f0f0f] border border-gray-200 dark:border-[#1f1f1f] shadow-sm p-5 sm:p-6">
+      <div className="mb-3">
+        <h2 className="font-semibold">Attendance calendar</h2>
+        <p className="text-sm text-gray-500 dark:text-gray-400 mt-0.5">Your attendance and holidays this month</p>
       </div>
 
+      <div className="emp-cal emp-cal--dash mb-4">
+        <Calendar
+          locale="en-US"
+          tileClassName={tileClassName}
+          onActiveStartDateChange={handleActiveStartDateChange}
+          prevLabel={<ChevronLeft className="w-4 h-4" />}
+          nextLabel={<ChevronRight className="w-4 h-4" />}
+          prev2Label={null}
+          next2Label={null}
+        />
+      </div>
 
-
-      <style jsx global>{`
-        .today-day {
-          background: rgba(191, 219, 254, 0.8) !important;
-          color: #1e3a8a !important;
-          border-radius: 10px !important;
-        }
-
-        .holiday-day {
-          background: #ef4444 !important;
-          color: white !important;
-          border-radius: 10px !important;
-          box-shadow: 0 0 8px rgba(239, 68, 68, 0.4);
-        }
-
-        .react-calendar {
-          background: transparent !important;
-          border: none !important;
-          width: 100%;
-          font-family: inherit;
-        }
-
-        .react-calendar__navigation button {
-          color: #1e40af;
-          font-weight: 600;
-          background: transparent;
-          border-radius: 8px;
-        }
-
-        .react-calendar__navigation button:hover {
-          background: rgba(191, 219, 254, 0.4);
-        }
-
-        .react-calendar__month-view__weekdays__weekday {
-          color: #2563eb;
-          font-weight: 600;
-        }
-
-        .react-calendar__tile {
-          background: rgba(255, 255, 255, 0.4);
-          border-radius: 10px;
-          transition: all 0.2s ease;
-          color: #1e3a8a;
-          font-weight: 500;
-        }
-
-        .react-calendar__tile:hover {
-          background: rgba(219, 234, 254, 0.8);
-        }
-
-        .attended-day {
-          background: #3b82f6 !important;
-          color: white !important;
-          border-radius: 10px !important;
-          box-shadow: 0 0 8px rgba(59, 130, 246, 0.4);
-        }
-
-        .react-calendar__tile--now.attended-day {
-          background: #2563eb !important;
-          color: white !important;
-          box-shadow: 0 0 8px rgba(37, 99, 235, 0.5);
-        }
-
-        /* 🔴 Gazetted holiday (no attendance) */
-.react-calendar__tile.holiday-gazetted {
-  background: #ef4444 !important;
-  color: white !important;
-  border-radius: 10px !important;
-  box-shadow: 0 0 8px rgba(239, 68, 68, 0.4);
+      <div className="mt-auto pt-4 border-t border-gray-100 dark:border-[#1a1a1a] grid grid-cols-2 gap-x-4 gap-y-2.5 text-xs text-gray-600 dark:text-gray-300">
+        <LegendItem swatch="bg-blue-500" label="Attendance marked" />
+        <LegendItem swatch="ring-[2.5px] ring-inset ring-yellow-400" label="Restricted (optional) holiday" />
+        <LegendItem swatch="ring-[2.5px] ring-inset ring-red-500" label="Gazetted holiday" />
+        <LegendItem swatch="bg-gray-200 ring-[2.5px] ring-inset ring-violet-500" label="Worked on gazetted holiday" />
+        <LegendItem swatch="bg-red-100 ring-1 ring-inset ring-red-300 dark:bg-red-500/15 dark:ring-red-500/40" label="Missed working day" />
+      </div>
+    </section>
+  )
 }
 
-/* 🟡 Restricted holiday (no attendance) */
-.react-calendar__tile.holiday-restricted {
-  border: 2px solid #facc15 !important;
-  background: rgba(254, 243, 199, 0.5) !important;
-  color: #92400e !important;
-}
-
-/* 🔵 Attendance + Restricted */
-.react-calendar__tile.attended-day.restricted-ring {
-  box-shadow: 0 0 0 3px #facc15 inset !important;
-}
-
-/* 🔵 Attendance + Gazetted (rare/admin case) */
-.react-calendar__tile.attended-day.gazetted-ring {
-  box-shadow: 0 0 0 3px #ef4444 inset !important;
-}
-  /* 🟣 Worked on Gazetted Holiday */
-.react-calendar__tile.attended-holiday {
-  background: #e5e7eb !important; /* gray */
-  color: #1f2937 !important;
-  border-radius: 10px !important;
-  box-shadow: 0 0 0 3px #8b5cf6 inset !important; /* violet ring */
-}
-
-
-      `}</style>
-    </div>
+function LegendItem({ swatch, label }) {
+  return (
+    <span className="inline-flex items-center gap-2">
+      <span className={`w-4 h-4 shrink-0 rounded-[5px] ${swatch}`} />
+      {label}
+    </span>
   )
 }
