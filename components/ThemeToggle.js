@@ -13,7 +13,7 @@ export default function ThemeToggle() {
                 onClick={toggleTheme}
                 aria-label={isDark ? 'Switch to light mode' : 'Switch to dark mode'}
                 className={`
-                    fixed bottom-6 right-6 z-50
+                    theme-toggle-btn fixed bottom-6 right-6 z-50
                     w-12 h-12 rounded-full
                     flex items-center justify-center
                     shadow-lg hover:shadow-xl

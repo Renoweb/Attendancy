@@ -9,6 +9,9 @@ import AuthSync from "@/lib/AuthSync"
 import QuickLinks from "@/components/QuickLinks"
 import ThemeToggle from "@/components/ThemeToggle"
 import Leaderboard from "@/components/Leaderboard"
+import AmbienceProvider from "@/components/ambience/AmbienceProvider"
+import AmbienceCard from "@/components/ambience/AmbienceCard"
+import AmbienceBar from "@/components/ambience/AmbienceBar"
 import { supabase } from "@/lib/supabaseClient"
 import dayjs from "dayjs"
 import { useRouter } from "next/navigation"
@@ -151,6 +154,7 @@ export default function DashboardPage() {
 
     return (
         <DashboardPageWrapper>
+          <AmbienceProvider>
             <OnboardingModal />
             <AuthSync />
             <QuickLinks />
@@ -183,7 +187,7 @@ export default function DashboardPage() {
                     </div>
                 </header>
 
-                <main className="max-w-6xl mx-auto px-4 sm:px-6 py-8 sm:py-10 space-y-6">
+                <main className="amb-pad max-w-6xl mx-auto px-4 sm:px-6 py-8 sm:py-10 space-y-6">
                     {/* Greeting */}
                     <motion.div {...fade(0)}>
                         <h1 className="text-2xl sm:text-3xl font-semibold tracking-tight">
@@ -192,6 +196,11 @@ export default function DashboardPage() {
                         <p className="mt-1 text-gray-500 dark:text-gray-400">
                             Start your day, take breaks and log off from here.
                         </p>
+                    </motion.div>
+
+                    {/* Ambience music */}
+                    <motion.div {...fade(1)}>
+                        <AmbienceCard />
                     </motion.div>
 
                     <div className="grid grid-cols-1 lg:grid-cols-12 gap-6 items-stretch">
@@ -226,6 +235,8 @@ export default function DashboardPage() {
                     </motion.div>
                 </main>
             </div>
+            <AmbienceBar />
+          </AmbienceProvider>
         </DashboardPageWrapper>
     )
 }

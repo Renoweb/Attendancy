@@ -363,3 +363,18 @@
 
 /* Rich text editor that grows to fill its card (dashboard work summary) */
 .rte-fill .ProseMirror { flex: 1 1 auto; }
+
+/* Ambience player: lift the theme toggle above the bottom bar while it's open */
+.theme-toggle-btn { transition: bottom 0.3s ease, transform 0.2s ease, box-shadow 0.3s ease, background-color 0.3s ease; }
+body[data-player="open"] .theme-toggle-btn { bottom: 7.5rem; }
+@media (min-width: 640px) { body[data-player="open"] .theme-toggle-btn { bottom: 6.5rem; } }
+
+/* Ambience volume / progress range inputs */
+.amb-range { -webkit-appearance: none; appearance: none; background: transparent; cursor: pointer; height: 16px; }
+.amb-range::-webkit-slider-runnable-track { height: 4px; border-radius: 9999px; background: linear-gradient(to right, var(--amb-fill, #6366f1) var(--amb-pct, 0%), var(--amb-track, rgba(148,163,184,.35)) var(--amb-pct, 0%)); }
+.amb-range::-moz-range-track { height: 4px; border-radius: 9999px; background: linear-gradient(to right, var(--amb-fill, #6366f1) var(--amb-pct, 0%), var(--amb-track, rgba(148,163,184,.35)) var(--amb-pct, 0%)); }
+.amb-range::-webkit-slider-thumb { -webkit-appearance: none; width: 12px; height: 12px; margin-top: -4px; border-radius: 9999px; background: #fff; box-shadow: 0 0 0 1px rgba(0,0,0,.15), 0 1px 3px rgba(0,0,0,.3); transition: transform .15s; }
+.amb-range::-moz-range-thumb { width: 12px; height: 12px; border: none; border-radius: 9999px; background: #fff; box-shadow: 0 0 0 1px rgba(0,0,0,.15), 0 1px 3px rgba(0,0,0,.3); }
+.amb-range:hover::-webkit-slider-thumb { transform: scale(1.25); }
+.amb-range:focus-visible { outline: 2px solid #6366f1; outline-offset: 2px; border-radius: 4px; }
+body[data-player="open"] .amb-pad { padding-bottom: 8rem; }
