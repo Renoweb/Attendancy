@@ -1,6 +1,7 @@
 'use client'
 import { useEffect, useState } from 'react'
 import { useRouter, useParams } from 'next/navigation'
+import { ArrowLeft, Archive } from 'lucide-react'
 import { supabase } from '@/lib/supabaseClient'
 import AdminEmployeeDetail from '@/components/Admin/AdminEmployeeDetail'
 import ThemeToggle from '@/components/ThemeToggle'
@@ -62,23 +63,21 @@ export default function AdminEmployeePage() {
         fetchData()
     }, [params.id, router])
 
-    if (loading) return <div className="p-10 text-center text-gray-600 dark:text-gray-400">Loading employee data...</div>
-
     return (
-        <div className="min-h-screen bg-gradient-to-br from-blue-50 to-blue-100 dark:from-black dark:to-black p-10">
-            <div className="max-w-5xl mx-auto bg-white/40 dark:bg-[#0a0a0a] backdrop-blur-2xl shadow-xl rounded-3xl p-8 border border-white/30 dark:border-[#1a1a1a]">
-                <div className="flex justify-between items-center mb-6">
+        <div className="min-h-screen bg-[#f6f7fb] dark:bg-black text-gray-900 dark:text-gray-100 px-4 py-6 sm:px-8 sm:py-10">
+            <div className="max-w-[1280px] mx-auto">
+                <div className="flex items-center justify-between gap-3 mb-5">
                     <button
                         onClick={() => router.back()}
-                        className="bg-blue-600 text-white px-5 py-2 rounded-lg font-semibold hover:bg-blue-700 transition"
+                        className="inline-flex items-center gap-1.5 text-sm font-medium text-gray-500 dark:text-gray-400 hover:text-gray-900 dark:hover:text-white transition-colors"
                     >
-                        ← Back
+                        <ArrowLeft className="w-4 h-4" /> Back
                     </button>
                     {employee && (
-                        <div className="flex items-center gap-4">
+                        <div className="flex items-center gap-2.5">
                             {employee.is_archived && (
-                                <span className="bg-red-100 text-red-800 text-sm font-semibold px-3 py-1 rounded-full dark:bg-red-900/30 dark:text-red-400 border border-red-200 dark:border-red-800">
-                                    Archived
+                                <span className="inline-flex items-center gap-1.5 text-xs font-semibold px-2.5 py-1 rounded-full bg-red-50 text-red-700 border border-red-200 dark:bg-red-500/10 dark:text-red-300 dark:border-red-500/20">
+                                    <Archive className="w-3.5 h-3.5" /> Archived
                                 </span>
                             )}
                             <ArchiveEmployeeButton employeeId={employee.id} isArchived={employee.is_archived} />
@@ -86,10 +85,21 @@ export default function AdminEmployeePage() {
                     )}
                 </div>
 
-                <AdminEmployeeDetail employee={employee} attendance={attendance} />
+                {loading ? (
+                    <div className="space-y-5 animate-pulse">
+                        <div className="h-40 rounded-2xl bg-white dark:bg-[#0f0f0f] border border-gray-200 dark:border-[#1f1f1f]" />
+                        <div className="grid grid-cols-1 lg:grid-cols-12 gap-5">
+                            <div className="lg:col-span-7 h-[520px] rounded-2xl bg-white dark:bg-[#0f0f0f] border border-gray-200 dark:border-[#1f1f1f]" />
+                            <div className="lg:col-span-5 h-[320px] rounded-2xl bg-white dark:bg-[#0f0f0f] border border-gray-200 dark:border-[#1f1f1f]" />
+                        </div>
+                    </div>
+                ) : employee ? (
+                    <AdminEmployeeDetail employee={employee} attendance={attendance} />
+                ) : (
+                    <div className="py-24 text-center text-gray-500 dark:text-gray-400">Employee not found.</div>
+                )}
             </div>
             <ThemeToggle />
         </div>
     )
 }
-
