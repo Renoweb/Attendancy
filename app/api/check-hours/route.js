@@ -3,6 +3,7 @@ import { createClient } from '@supabase/supabase-js'
 import dayjs from 'dayjs'
 import isoWeek from 'dayjs/plugin/isoWeek'
 import nodemailer from 'nodemailer'
+import { overtimeEmail } from '@/lib/emails/overtimeEmail'
 
 dayjs.extend(isoWeek)
 
@@ -41,7 +42,7 @@ export async function POST(request) {
     // 1. Fetch work sessions for this week
     const { data: sessions, error: sessionsError } = await supabase
       .from('work_sessions')
-      .select('duration_minutes')
+      .select('date, duration_minutes')
       .eq('user_id', user_id)
       .gte('date', weekStart)
       .lte('date', weekEnd)
@@ -111,12 +112,32 @@ export async function POST(request) {
               },
             })
 
+            // Mon..Sun breakdown for the email
+            const perDay = {}
+            sessions.forEach((s) => {
+              const d = dayjs(s.date).format('YYYY-MM-DD')
+              perDay[d] = (perDay[d] || 0) + (s.duration_minutes || 0)
+            })
+            const days = Array.from({ length: 7 }, (_, i) => {
+              const d = dayjs(weekStart).add(i, 'day')
+              return { label: d.format('ddd'), date: d.format('YYYY-MM-DD'), minutes: perDay[d.format('YYYY-MM-DD')] || 0 }
+            })
+            const email = overtimeEmail({
+              name: empName,
+              totalMinutes,
+              thresholdHours: 35,
+              weekLabel: `${dayjs(weekStart).format('MMM D')} – ${dayjs(weekEnd).format('MMM D, YYYY')}`,
+              days,
+              // Link to the employee's admin page; set NEXT_PUBLIC_SITE_URL to pin the production domain
+              url: `${(process.env.NEXT_PUBLIC_SITE_URL || new URL(request.url).origin).replace(/\/$/, '')}/admin/${user_id}`,
+            })
+
             await transporter.sendMail({
-              from: `"Attendancy Alert" <${process.env.EMAIL_USER}>`,
+              from: `"Renobase Alert" <${process.env.EMAIL_USER}>`,
               to: adminEmails.join(', '), // Send to all admins (comma separated)
               subject: `Overtime Alert: ${empName}`,
-              text: message,
-              html: `<h3>Overtime Alert</h3><p>${message}</p>`,
+              text: email.text,
+              html: email.html,
             })
           } catch (emailError) {
             console.error('Failed to send email:', emailError)

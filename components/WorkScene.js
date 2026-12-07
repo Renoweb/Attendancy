@@ -38,6 +38,7 @@ function skyPhase(state, hour) {
 }
 
 function phraseFor(state, hour) {
+  if (state === 'LOADING') return { jp: '少々お待ちを', romaji: 'Shōshō', meaning: 'Checking your status…' }
   if (state === 'WORKING') return { jp: '頑張って！', romaji: 'Ganbatte', meaning: 'Keep going, you’ve got this' }
   if (state === 'BREAK') return { jp: '一休み', romaji: 'Hitoyasumi', meaning: 'Take a breather, the tea is ready' }
   if (state === 'LOGGED_OFF') return { jp: 'お疲れ様でした', romaji: 'Otsukaresama', meaning: 'Great work today, rest well' }
@@ -123,8 +124,11 @@ export default function WorkScene({ state, status, totalSeconds = 0 }) {
   if (hidden) return <div className="px-6 sm:px-7 pt-6 sm:pt-7">{header(false)}</div>
 
   return (
-    <div className="relative h-[196px] sm:h-[180px] overflow-hidden select-none">
-      <svg viewBox="0 0 600 170" preserveAspectRatio="xMidYMax slice" className="absolute inset-0 w-full h-full" aria-hidden="true">
+    <motion.div className="relative h-[250px] sm:h-[180px] overflow-hidden select-none"
+      initial={false} animate={{ backgroundColor: sky.top }} transition={{ duration: 1.2 }}>
+      {/* On mobile the drawing sits in the lower 170px and the open sky above
+          (same colour as the gradient's top) gives the date/weather chip room. */}
+      <svg viewBox="0 0 600 170" preserveAspectRatio="xMidYMax slice" className="absolute inset-x-0 bottom-0 w-full h-[170px] sm:top-0 sm:h-full" aria-hidden="true">
         <defs>
           <linearGradient id={`ws-sky-${uid}`} x1="0" y1="0" x2="0" y2="1">
             <motion.stop offset="0%" initial={false} animate={{ stopColor: sky.top }} transition={{ duration: 1.2 }} />
@@ -297,7 +301,7 @@ export default function WorkScene({ state, status, totalSeconds = 0 }) {
           <div className="text-[11px] text-white/75 leading-tight truncate">{phrase.meaning}</div>
         </motion.div>
       </AnimatePresence>
-    </div>
+    </motion.div>
   )
 }
 
