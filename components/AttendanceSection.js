@@ -14,6 +14,7 @@ import {
   AlertTriangle,
   RotateCw,
   X,
+  Moon,
 } from "lucide-react";
 import { supabase } from "@/lib/supabaseClient";
 import ConfirmModal from "./shared/ConfirmModal";
@@ -57,6 +58,8 @@ export default function AttendanceSection() {
   const [todaySessions, setTodaySessions] = useState([]); // for the timer + session list
   const [now, setNow] = useState(Date.now());
   const [actionError, setActionError] = useState(null); // message shown above the buttons
+  const [errorDetail, setErrorDetail] = useState(null); // technical code, so screenshots can be diagnosed
+  const [midnightCut, setMidnightCut] = useState(null); // yesterday's session ended at midnight
   const [loadError, setLoadError] = useState(null); // status couldn't be read at all
 
   const busyRef = useRef(false); // locks buttons the instant one is pressed (no double taps)
@@ -84,6 +87,7 @@ export default function AttendanceSection() {
       setOpenSession(day.openSession);
       setTodaySessions(day.sessions);
       setState(day.state);
+      setMidnightCut(day.midnightCut);
       setLoadError(null);
     } catch (e) {
       if (seq !== loadSeq.current) return;
@@ -138,12 +142,19 @@ export default function AttendanceSection() {
     busyRef.current = true;
     setLoading(true);
     setActionError(null);
+    setErrorDetail(null);
     try {
       await action();
       broadcastChange();
     } catch (e) {
       console.error("Work day action failed:", e);
       setActionError(e.message || "Something went wrong. Please try again.");
+      const c = e.cause || e;
+      setErrorDetail(
+        [c.code, c.message, c.details, c.hint, new Date().toLocaleString()]
+          .filter(Boolean)
+          .join(" · "),
+      );
     } finally {
       busyRef.current = false;
       await loadState();
@@ -301,6 +312,21 @@ export default function AttendanceSection() {
             </p>
           </div>
 
+          {/* Midnight notice: sessions never cross midnight, so say so plainly */}
+          {state === STATES.DAY_START && midnightCut && (
+            <div role="status" className="mt-5 flex items-start gap-3 rounded-xl px-4 py-3 bg-amber-50 dark:bg-amber-500/10 border border-amber-200 dark:border-amber-500/30 text-amber-900 dark:text-amber-200">
+              <Moon className="w-4 h-4 mt-0.5 shrink-0" />
+              <div className="text-sm">
+                <div className="font-medium">
+                  Your session from last night ({dayjs(midnightCut.startedAt).format("h:mm A")}) was ended automatically at 11:59 PM.
+                </div>
+                <div className="text-xs opacity-80 mt-0.5">
+                  Sessions can&apos;t run past midnight. If you&apos;re still working, press Start Work now so the time after midnight counts for today.
+                </div>
+              </div>
+            </div>
+          )}
+
           {/* Errors — never fail silently */}
           <AnimatePresence initial={false}>
             {(actionError || (loadError && state !== STATES.LOADING)) && (
@@ -318,6 +344,11 @@ export default function AttendanceSection() {
                     <div className="font-medium">
                       {actionError || "Couldn't refresh your status"}
                     </div>
+                    {actionError && errorDetail && (
+                      <div className="text-[11px] opacity-70 mt-1 font-mono break-all">
+                        {errorDetail}
+                      </div>
+                    )}
                     {!actionError && (
                       <div className="text-xs opacity-80 mt-0.5">
                         {loadError} Showing the last known status.
